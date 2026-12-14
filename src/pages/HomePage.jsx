@@ -58,11 +58,6 @@ export default function HomePage({
         ...prev,
         [newBoard.id]: selectedGradient.gradient,
       }));
-      saveBoardGradient(newBoard.id, selectedGradient.gradient);
-      setSavedGradients((prev) => ({
-        ...prev,
-        [newBoard.id]: selectedGradient.gradient,
-      }));
       onBoardCreated?.();
       setBoardName("");
       setSelectedGradient(BOARD_GRADIENTS[0]);
