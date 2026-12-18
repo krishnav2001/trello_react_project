@@ -35,7 +35,8 @@ export default function CardDetailModal({ card, onClose }) {
         setLoading(true);
         const data = await getChecklistsByCard(card.id);
 
-        if (active) setChecklists(Array.isArray(data) ? data.filter(Boolean) : []);
+        if (active)
+          setChecklists(Array.isArray(data) ? data.filter(Boolean) : []);
       } catch {
         message.error("Failed to load checklists.");
       } finally {
@@ -68,7 +69,6 @@ export default function CardDetailModal({ card, onClose }) {
   }
 
   async function handleDeleteChecklist(checklistId) {
-
     try {
       setSubmitting(true);
       await deleteChecklist(checklistId);
@@ -135,7 +135,6 @@ export default function CardDetailModal({ card, onClose }) {
   }
 
   async function handleDeleteCheckItem(checklistId, checkItemId) {
-
     try {
       setSubmitting(true);
       await deleteCheckItem(checklistId, checkItemId);
@@ -169,7 +168,6 @@ export default function CardDetailModal({ card, onClose }) {
       {loading ? (
         <Spin />
       ) : (
-
         <Space orientation="vertical" className="w-full" size="middle">
           <Space.Compact className="w-full">
             <Input

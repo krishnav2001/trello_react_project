@@ -53,10 +53,9 @@ export default function ListColumn({
       size="small"
       title={
         <div className="flex items-center justify-between gap-2">
-          <Typography.Text
-            strong
-            className="truncate text-gray-800"
-          >{list.name}</Typography.Text>
+          <Typography.Text strong className="truncate text-gray-800">
+            {list.name}
+          </Typography.Text>
           <Button
             size="small"
             type="text"
@@ -85,7 +84,6 @@ export default function ListColumn({
           safeCards.map((card) => (
             <div
               key={card.id}
-
               onClick={() => onSelectCard?.(card)}
               className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 shadow-2xs transition hover:border-blue-300"
             >
@@ -137,13 +135,14 @@ export default function ListColumn({
             </div>
           </div>
         ) : (
-          <button
-            type="button"
+          <Button
+            type="text"
+            block
             onClick={() => setIsAddingCard(true)}
-            className="mt-1 flex w-full cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-gray-600 transition hover:bg-gray-200/80 hover:text-gray-900"
+            className="mt-1 flex items-center justify-start rounded-lg px-2 py-1.5 text-left text-xs font-medium text-gray-600 hover:!bg-gray-200/80 hover:!text-gray-900"
           >
-            <span>+ Add a card</span>
-          </button>
+            + Add a card
+          </Button>
         )}
       </div>
     </Card>

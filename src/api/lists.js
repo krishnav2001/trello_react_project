@@ -9,8 +9,8 @@ export async function getListsByBoard(boardId) {
 
 export async function createList({ name, idBoard }) {
   const response = await trelloClient.post("/lists", null, {
-     params: { name, idBoard }
-  })
+    params: { name, idBoard },
+  });
 
   return response.data;
 }

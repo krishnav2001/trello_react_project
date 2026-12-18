@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Row, Col, Card, Modal, Input, Spin, message, Typography } from "antd";
+import {
+  Row,
+  Col,
+  Card,
+  Modal,
+  Input,
+  Spin,
+  message,
+  Typography,
+  Button,
+} from "antd";
 import { getBoards, createBoard } from "../api/boards";
+import { Helmet } from "react-helmet-async";
 import {
   BOARD_GRADIENTS,
   getSavedGradients,
@@ -72,14 +83,22 @@ export default function HomePage({
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center">
-        <Spin size="large" />
-      </div>
+      <>
+        <Helmet>
+          <title>Boards | Trello</title>
+        </Helmet>
+        <div className="flex justify-center items-center">
+          <Spin size="large" />
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <Helmet>
+        <title>Boards | Trello</title>
+      </Helmet>
       <div className="home-main w-screen h-screen">
         <div className="heading w-full bg-gray-100 text-black font-black text-2xl flex justify-start items-center p-2.5 mb-2">
           <h1>YOUR WORKSPACES</h1>
@@ -138,17 +157,19 @@ export default function HomePage({
               {BOARD_GRADIENTS.map((item) => {
                 const active = item.id === selectedGradient.id;
                 return (
-                  <button
+                  <Button
                     key={item.id}
-                    type="button"
+                    aria-pressed={active}
+                    aria-label={`Select ${item.name || "gradient"}`}
                     onClick={() => setSelectedGradient(item)}
-                    style={{ backgroundImage: item.gradient }}
-                    className={`flex h-8 w-full cursor-pointer items-center justify-center rounded-md text-xs font-bold text-white ${
-                      active ? "ring-2 ring-blue-600 ring-offset-2" : ""
-                    }`}
+                    style={{
+                      backgroundImage: item.gradient,
+                      border: active ? "2px solid #2563eb" : "none",
+                    }}
+                    className="h-8 w-full border-0 rounded-md"
                   >
                     {active ? "✓" : ""}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

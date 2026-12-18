@@ -1,12 +1,10 @@
 import axios from "axios";
-
-const apiKey = import.meta.env.VITE_TRELLO_API_KEY;
-const token = import.meta.env.VITE_TRELLO_TOKEN;
+import config from "../config";
 
 export const trelloClient = axios.create({
-  baseURL: "https://api.trello.com/1",
+  baseURL: config.baseURL,
   params: {
-    key: apiKey,
-    token: token,
-  }
-})
+    key: config.apiKey,
+    token: config.token,
+  },
+});

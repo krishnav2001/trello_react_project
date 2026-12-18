@@ -1,7 +1,6 @@
 import { trelloClient } from "./client";
 
 export async function getCardsByBoard(boardId) {
-
   const response = await trelloClient.get(`/boards/${boardId}/cards`, {
     params: { filter: "open" },
   });
@@ -11,8 +10,8 @@ export async function getCardsByBoard(boardId) {
 
 export async function createCard({ name, idList }) {
   const response = await trelloClient.post("/cards", null, {
-    params: { name, idList},
-  })
+    params: { name, idList },
+  });
 
   return response.data;
 }

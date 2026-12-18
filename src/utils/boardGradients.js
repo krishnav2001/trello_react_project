@@ -70,7 +70,7 @@ export function resolveBoardGradient(board, savedMap = getSavedGradients()) {
     return savedMap[board.id];
   }
   const matched = BOARD_GRADIENTS.find(
-    (g) => g.trelloColor === board?.prefs?.backgroundColor
+    (g) => g.trelloColor === board?.prefs?.backgroundColor,
   );
   return matched ? matched.gradient : BOARD_GRADIENTS[0].gradient;
 }

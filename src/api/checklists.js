@@ -21,14 +21,14 @@ export async function createCheckItem({ idChecklist, name }) {
   const response = await trelloClient.post(
     `/checklists/${idChecklist}/checkItems`,
     null,
-    { params: { name } }
+    { params: { name } },
   );
   return response.data;
 }
 
 export async function deleteCheckItem(checklistId, checkItemId) {
   const response = await trelloClient.delete(
-    `/checklists/${checklistId}/checkItems/${checkItemId}`
+    `/checklists/${checklistId}/checkItems/${checkItemId}`,
   );
   return response.data;
 }
@@ -37,7 +37,7 @@ export async function updateCheckItemState({ idCard, idCheckItem, state }) {
   const response = await trelloClient.put(
     `/cards/${idCard}/checkItem/${idCheckItem}`,
     null,
-    { params: { state } }
+    { params: { state } },
   );
   return response.data;
 }
