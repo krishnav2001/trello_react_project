@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import {
   Row,
   Col,
@@ -19,36 +20,49 @@ import {
   saveBoardGradient,
   resolveBoardGradient,
 } from "../utils/boardGradients";
+import {
+  setBoardsLoading,
+  setBoards,
+  addBoard,
+  setSavedGradients,
+} from "../redux/boardsSlice";
+import { closeCreateBoardModal } from "../redux/uiSlice";
 
-export default function HomePage({
-  isModalOpen,
-  setIsModalOpen,
-  refreshBoardsKey,
-  onBoardCreated,
-}) {
-  const [boards, setBoards] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function HomePage() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const boards = useSelector((state) => state.boards.items);
+  const loading = useSelector((state) => state.boards.loading);
+  const savedGradients = useSelector((state) => state.boards.savedGradients);
+  const isModalOpen = useSelector((state) => state.ui.isCreateBoardModalOpen);
+
   const [boardName, setBoardName] = useState("");
   const [creating, setCreating] = useState(false);
   const [selectedGradient, setSelectedGradient] = useState(BOARD_GRADIENTS[0]);
-  const [savedGradients, setSavedGradients] = useState(() =>
-    getSavedGradients(),
-  );
-  const navigate = useNavigate();
 
   useEffect(() => {
+    let active = true;
+
     async function fetchBoards() {
+      dispatch(setSavedGradients(getSavedGradients()));
+      dispatch(setBoardsLoading(true));
       try {
         const data = await getBoards();
-        setBoards(data);
+        if (active) dispatch(setBoards(Array.isArray(data) ? data : []));
       } catch {
-        message.error("Failed to load the boards.");
-      } finally {
-        setLoading(false);
+        if (active) {
+          dispatch(setBoardsLoading(false));
+          message.error("Failed to load the boards.");
+        }
       }
     }
+
     fetchBoards();
-  }, [refreshBoardsKey]);
+    return () => {
+      active = false;
+    };
+  }, [dispatch]);
 
   async function handleCreateBoard() {
     const trimmed = boardName.trim();
@@ -63,16 +77,16 @@ export default function HomePage({
         name: trimmed,
         prefs_backgroundColor: selectedGradient.trelloColor,
       });
-      setBoards((prev) => [...prev, newBoard]);
       saveBoardGradient(newBoard.id, selectedGradient.gradient);
-      setSavedGradients((prev) => ({
-        ...prev,
-        [newBoard.id]: selectedGradient.gradient,
-      }));
-      onBoardCreated?.();
+      dispatch(
+        addBoard({
+          board: newBoard,
+          gradient: selectedGradient.gradient,
+        }),
+      );
       setBoardName("");
       setSelectedGradient(BOARD_GRADIENTS[0]);
-      setIsModalOpen(false);
+      dispatch(closeCreateBoardModal());
       message.success("Board created!");
     } catch {
       message.error("Failed to create board.");
@@ -109,7 +123,6 @@ export default function HomePage({
 
             return (
               <Col key={board.id} xs={24} sm={12} md={8} lg={6}>
-                {/* Used Ant Design Card with `cover` for gradient banner + light body for board name */}
                 <Card
                   hoverable
                   onClick={() => navigate(`/boards/${board.id}`)}
@@ -143,11 +156,10 @@ export default function HomePage({
           title="Create New Board"
           open={isModalOpen}
           onOk={handleCreateBoard}
-          onCancel={() => setIsModalOpen(false)}
+          onCancel={() => dispatch(closeCreateBoardModal())}
           confirmLoading={creating}
           okText="Create"
         >
-          {/* Added gradient preview & swatch picker inside the modal */}
           <div className="space-y-4">
             <div
               style={{ backgroundImage: selectedGradient.gradient }}

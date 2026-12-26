@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   Button,
   Checkbox,
@@ -17,10 +18,21 @@ import {
   deleteCheckItem,
   updateCheckItemState,
 } from "../api/checklists";
+import {
+  setChecklistsLoading,
+  setChecklists,
+  addChecklistToState,
+  removeChecklistFromState,
+  addCheckItemToState,
+  toggleCheckItemInState,
+  removeCheckItemFromState,
+  resetChecklists,
+} from "../redux/checklistsSlice";
 
 export default function CardDetailModal({ card, onClose }) {
-  const [checklists, setChecklists] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const dispatch = useDispatch();
+  const checklists = useSelector((state) => state.checklists.items);
+  const loading = useSelector((state) => state.checklists.loading);
   const [checklistTitle, setChecklistTitle] = useState("");
   const [newItemTitles, setNewItemTitles] = useState({});
 
@@ -32,22 +44,24 @@ export default function CardDetailModal({ card, onClose }) {
     let active = true;
     async function load() {
       try {
-        setLoading(true);
+        dispatch(setChecklistsLoading(true));
         const data = await getChecklistsByCard(card.id);
 
         if (active)
-          setChecklists(Array.isArray(data) ? data.filter(Boolean) : []);
+          dispatch(
+            setChecklists(Array.isArray(data) ? data.filter(Boolean) : []),
+          );
       } catch {
         message.error("Failed to load checklists.");
-      } finally {
-        if (active) setLoading(false);
+        if (active) dispatch(setChecklistsLoading(false));
       }
     }
     load();
     return () => {
       active = false;
+      dispatch(resetChecklists());
     };
-  }, [card?.id]);
+  }, [card?.id, dispatch]);
 
   async function handleAddChecklist() {
     const trimmed = checklistTitle.trim();
@@ -56,10 +70,12 @@ export default function CardDetailModal({ card, onClose }) {
     try {
       setSubmitting(true);
       const created = await createChecklist({ idCard: card.id, name: trimmed });
-      setChecklists((prev) => [
-        ...prev,
-        { ...created, checkItems: created.checkItems || [] },
-      ]);
+      dispatch(
+        addChecklistToState({
+          ...created,
+          checkItems: created.checkItems || [],
+        }),
+      );
       setChecklistTitle("");
     } catch {
       message.error("Failed to create checklist.");
@@ -72,7 +88,7 @@ export default function CardDetailModal({ card, onClose }) {
     try {
       setSubmitting(true);
       await deleteChecklist(checklistId);
-      setChecklists((prev) => prev.filter((item) => item.id !== checklistId));
+      dispatch(removeChecklistFromState(checklistId));
     } catch {
       message.error("Failed to delete checklist.");
     } finally {
@@ -90,12 +106,8 @@ export default function CardDetailModal({ card, onClose }) {
         idChecklist: checklistId,
         name: trimmed,
       });
-      setChecklists((prev) =>
-        prev.map((cl) =>
-          cl.id === checklistId
-            ? { ...cl, checkItems: [...(cl.checkItems || []), createdItem] }
-            : cl,
-        ),
+      dispatch(
+        addCheckItemToState({ idChecklist: checklistId, item: createdItem }),
       );
       setNewItemTitles((prev) => ({ ...prev, [checklistId]: "" }));
     } catch {
@@ -115,17 +127,12 @@ export default function CardDetailModal({ card, onClose }) {
         idCheckItem: item.id,
         state: nextState,
       });
-      setChecklists((prev) =>
-        prev.map((cl) =>
-          cl.id === checklistId
-            ? {
-                ...cl,
-                checkItems: (cl.checkItems || []).map((ci) =>
-                  ci.id === item.id ? { ...ci, state: nextState } : ci,
-                ),
-              }
-            : cl,
-        ),
+      dispatch(
+        toggleCheckItemInState({
+          checklistId,
+          checkItemId: item.id,
+          nextState,
+        }),
       );
     } catch {
       message.error("Failed to update checkitem state.");
@@ -138,18 +145,7 @@ export default function CardDetailModal({ card, onClose }) {
     try {
       setSubmitting(true);
       await deleteCheckItem(checklistId, checkItemId);
-      setChecklists((prev) =>
-        prev.map((cl) =>
-          cl.id === checklistId
-            ? {
-                ...cl,
-                checkItems: (cl.checkItems || []).filter(
-                  (ci) => ci.id !== checkItemId,
-                ),
-              }
-            : cl,
-        ),
-      );
+      dispatch(removeCheckItemFromState({ checklistId, checkItemId }));
     } catch {
       message.error("Failed to remove checkitem.");
     } finally {

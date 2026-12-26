@@ -1,66 +1,79 @@
-# Trello React Clone
+# Trello Clone (React + Redux Toolkit)
 
-A React web application integrated with the Trello REST API using Axios, React Router, Ant Design (`antd`), and Tailwind CSS.
+A Trello-inspired project management application built with **React**, **Vite**, **Ant Design**, **Tailwind CSS**, and a simplified **Redux Toolkit** setup (without `createAsyncThunk` or `.unwrap()`).
 
 ## Features
 
-- **Boards:** View boards on `HomePage`, create new boards, and apply preset gradient backgrounds persisted locally by board ID.
-- **Lists:** View open lists in a board, create new lists inline on `BoardsDetailsPage`, and archive lists.
-- **Cards:** View cards inside each list column, create new cards, delete cards, and open a card in a detail modal.
-- **Checklists & Checkitems:** View, create, and delete checklists inside `CardDetailModal`, plus create, check/uncheck, and delete checkitems.
+- **Boards Management:** View all boards, create new boards with custom gradient backgrounds, and navigate between boards.
+- **Board Details:** View lists and cards for a selected board with persistent board gradients.
+- **Lists & Cards:** Add and archive lists, create and delete cards within each list.
+- **Card Details & Checklists:** Open a modal for any card to create/delete checklists, add/remove checkitems, and toggle item completion status.
+- **Global State with Redux Toolkit:** Centralized state management using standard reducers and direct API calls from components.
 
-## Folder Structure
+## Tech Stack
+
+- **Frontend:** React, Vite, React Router
+- **State Management:** Redux Toolkit (`@reduxjs/toolkit`), React-Redux (`react-redux`)
+- **UI & Styling:** Ant Design (`antd`), Tailwind CSS
+- **Utilities:** `react-helmet-async` for dynamic page titles
+
+## Redux Architecture
+
+This project intentionally uses a **simplified, non-thunk Redux Toolkit pattern**:
+
+- All API calls live in `src/api/*` and are invoked directly inside components using standard `async/await` and `try/catch`.
+- Redux slices act purely as direct state setters using standard reducers (no `createAsyncThunk` or `.unwrap()`).
+- Local UI states (like form inputs, inline adding flags, and submitting spinners) remain in component state.
+
+### Project Structure
 
 ```text
-trello_react/
-└── Trello_project/
-    ├── public/
-    ├── src/
-    │   ├── api/
-    │   │   ├── boards.js
-    │   │   ├── cards.js
-    │   │   ├── checklists.js
-    │   │   ├── client.js
-    │   │   └── lists.js
-    │   ├── assets/
-    │   ├── components/
-    │   │   ├── CardDetailModal.jsx
-    │   │   ├── ListColumn.jsx
-    │   │   └── Navbar.jsx
-    │   ├── pages/
-    │   │   ├── BoardsDetailsPage.jsx
-    │   │   └── HomePage.jsx
-    │   ├── utils/
-    │   │   └── boardGradients.js
-    │   ├── App.jsx
-    │   ├── index.css
-    │   └── main.jsx
-    ├── .env
-    ├── .gitignore
-    ├── eslint.config.js
-    ├── index.html
-    ├── package.json
-    ├── package-lock.json
-    ├── README.md
-    └── vite.config.js
+src/
+├── api/
+│   ├── boards.js
+│   ├── lists.js
+│   ├── cards.js
+│   └── checklists.js
+├── components/
+│   ├── Navbar.jsx
+│   ├── ListColumn.jsx
+│   └── CardDetailModal.jsx
+├── pages/
+│   ├── HomePage.jsx
+│   └── BoardsDetailsPage.jsx
+├── redux/
+│   ├── store.js
+│   ├── uiSlice.js
+│   ├── boardsSlice.js
+│   ├── boardDetailsSlice.js
+│   └── checklistsSlice.js
+├── utils/
+│   └── boardGradients.js
+├── App.jsx
+└── main.jsx
+```
 
-    ## Setup & Running Locally
-    
-    1. Navigate to the project directory:
-       ```bash
-       cd trello_react/Trello_project
-       ```
-    2. Install dependencies:
-       ```bash
-       npm install
-       ```
-    3. Configure your Trello API credentials in `.env` (used by `src/api/client.js`).
-    4. Start the development server:
-       ```bash
-       npm run dev
-       ```
-    5. Build for production or lint the codebase:
-       ```bash
-       npm run build
-       npm run lint
-       ```
+### Redux Slices (`src/redux/`)
+
+- **`store.js`**: Configures the central Redux store combining `ui`, `boards`, `boardDetails`, and `checklists` reducers.
+- **`uiSlice.js`**: Manages global UI state such as the Create Board modal (`openCreateBoardModal`, `closeCreateBoardModal`).
+- **`boardsSlice.js`**: Stores the list of boards, loading state, and saved board gradients (`setBoardsLoading`, `setBoards`, `setSavedGradients`, `addBoard`).
+- **`boardDetailsSlice.js`**: Manages the active board, lists, `cardsByList`, `activeCard`, and loading state (`setBoardLoading`, `setBoardDetails`, `addList`, `removeList`, `addCard`, `removeCard`, `setActiveCard`, `clearActiveCard`, `clearBoardDetails`).
+- **`checklistsSlice.js`**: Manages checklists and checkitems for the currently opened card modal (`setChecklistsLoading`, `setChecklists`, `addChecklistToState`, `removeChecklistFromState`, `addCheckItemToState`, `toggleCheckItemInState`, `removeCheckItemFromState`, `resetChecklists`).
+
+## Getting Started
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Start the development server:**
+   ```bash
+   npm run dev
+   ```
+
+3. **Build for production:**
+   ```bash
+   npm run build
+   ```

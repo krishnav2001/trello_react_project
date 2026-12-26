@@ -1,5 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { Button, Input, Spin, Typography, message } from "antd";
 import { getBoardById } from "../api/boards";
 import { getListsByBoard, createList, archiveList } from "../api/lists";
@@ -8,43 +9,89 @@ import { getCardsByBoard, createCard, deleteCard } from "../api/cards";
 import { resolveBoardGradient } from "../utils/boardGradients";
 import ListColumn from "../components/ListColumn";
 import CardDetailModal from "../components/CardDetailModal";
+import {
+  setBoardLoading,
+  setBoardDetails,
+  addList,
+  removeList,
+  addCard,
+  removeCard,
+  setActiveCard,
+  clearActiveCard,
+  clearBoardDetails,
+} from "../redux/boardDetailsSlice";
 
 export default function BoardsDetailsPage() {
   const { boardId } = useParams();
-  const [board, setBoard] = useState(null);
-  const [lists, setLists] = useState([]);
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+
+  const board = useSelector((state) => state.boardDetails.board);
+  const lists = useSelector((state) => state.boardDetails.lists);
+  const cardsByList = useSelector((state) => state.boardDetails.cardsByList);
+  const activeCard = useSelector((state) => state.boardDetails.activeCard);
+  const loading = useSelector((state) => state.boardDetails.loading);
+  const savedGradient = useSelector(
+    (state) => state.boards?.savedGradients?.[boardId],
+  );
 
   const [isAddingList, setIsAddingList] = useState(false);
   const [newListTitle, setNewListTitle] = useState("");
   const [creatingList, setCreatingList] = useState(false);
-  const [activeCard, setActiveCard] = useState(null);
 
   useEffect(() => {
+    if (!boardId) return;
+    let active = true;
+
     async function loadBoardData() {
+      dispatch(setBoardLoading(true));
       try {
-        setLoading(true);
         const [boardData, listsData, cardsData] = await Promise.all([
           getBoardById(boardId),
           getListsByBoard(boardId),
           getCardsByBoard(boardId),
         ]);
-        setBoard(boardData ?? null);
+        if (!active) return;
 
-        setLists(Array.isArray(listsData) ? listsData.filter(Boolean) : []);
-        setCards(Array.isArray(cardsData) ? cardsData.filter(Boolean) : []);
+        const safeBoard = boardData ?? null;
+        const safeLists = Array.isArray(listsData)
+          ? listsData.filter((l) => Boolean(l && l.id))
+          : [];
+        const safeCards = Array.isArray(cardsData)
+          ? cardsData.filter(Boolean)
+          : [];
+
+        const groupedCards = {};
+        for (const list of safeLists) {
+          groupedCards[list.id] = [];
+        }
+        for (const card of safeCards) {
+          if (card?.idList) {
+            groupedCards[card.idList] = groupedCards[card.idList] || [];
+            groupedCards[card.idList].push(card);
+          }
+        }
+
+        dispatch(
+          setBoardDetails({
+            board: safeBoard,
+            lists: safeLists,
+            cardsByList: groupedCards,
+          }),
+        );
       } catch {
-        message.error("Failed to load board details, lists, or cards.");
-      } finally {
-        setLoading(false);
+        if (active) {
+          dispatch(setBoardLoading(false));
+          message.error("Failed to load board details, lists, or cards.");
+        }
       }
     }
 
-    if (boardId) {
-      loadBoardData();
-    }
-  }, [boardId]);
+    loadBoardData();
+    return () => {
+      active = false;
+      dispatch(clearBoardDetails());
+    };
+  }, [boardId, dispatch]);
 
   async function handleCreateList() {
     const trimmed = newListTitle.trim();
@@ -58,7 +105,7 @@ export default function BoardsDetailsPage() {
       const created = await createList({ name: trimmed, idBoard: boardId });
 
       if (created?.id) {
-        setLists((prev) => [...prev, created]);
+        dispatch(addList(created));
       }
       setNewListTitle("");
       setIsAddingList(false);
@@ -71,38 +118,35 @@ export default function BoardsDetailsPage() {
   }
 
   async function handleArchiveList(listId) {
-    await archiveList(listId);
-    setLists((prev) => prev.filter((list) => list.id !== listId));
-    setCards((prev) => prev.filter((card) => card.idList !== listId));
-    if (activeCard?.idList === listId) {
-      setActiveCard(null);
+    try {
+      await archiveList(listId);
+      dispatch(removeList(listId));
+      message.success("List archived!");
+    } catch {
+      message.error("Failed to archive list.");
     }
-    message.success("List archived!");
   }
 
   async function handleCreateCard({ name, idList }) {
     const createdCard = await createCard({ name, idList });
 
     if (createdCard?.id) {
-      setCards((prev) => [...prev, createdCard]);
+      dispatch(addCard({ idList, card: createdCard }));
     }
     message.success("Card added!");
   }
 
-  async function handleDeleteCard(cardId) {
+  async function handleDeleteCard(cardId, idList) {
     try {
       await deleteCard(cardId);
-      setCards((prev) => prev.filter((card) => card.id !== cardId));
-      if (activeCard?.id === cardId) {
-        setActiveCard(null);
-      }
+      dispatch(removeCard({ idList, cardId }));
       message.success("Card deleted!");
     } catch {
       message.error("Failed to delete card.");
     }
   }
 
-  const backgroundGradient = resolveBoardGradient(board);
+  const backgroundGradient = savedGradient || resolveBoardGradient(board);
 
   if (loading && !board) {
     return (
@@ -143,9 +187,7 @@ export default function BoardsDetailsPage() {
           {lists
             .filter((list) => Boolean(list && list.id))
             .map((list) => {
-              const listCards = cards.filter(
-                (card) => card && card.idList === list.id,
-              );
+              const listCards = cardsByList[list.id] || [];
 
               return (
                 <ListColumn
@@ -153,9 +195,9 @@ export default function BoardsDetailsPage() {
                   list={list}
                   cards={listCards}
                   onCreateCard={handleCreateCard}
-                  onDeleteCard={handleDeleteCard}
+                  onDeleteCard={(cardId) => handleDeleteCard(cardId, list.id)}
                   onArchiveList={handleArchiveList}
-                  onSelectCard={setActiveCard}
+                  onSelectCard={(card) => dispatch(setActiveCard(card))}
                 />
               );
             })}
@@ -205,7 +247,7 @@ export default function BoardsDetailsPage() {
 
         <CardDetailModal
           card={activeCard}
-          onClose={() => setActiveCard(null)}
+          onClose={() => dispatch(clearActiveCard())}
         />
       </div>
     </>
