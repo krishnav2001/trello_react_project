@@ -1,10 +1,17 @@
+// src/redux/uiSlice.ts
 import { createSlice } from "@reduxjs/toolkit";
+
+interface UiState {
+  isCreateBoardModalOpen: boolean;
+}
+
+const initialState: UiState = {
+  isCreateBoardModalOpen: false,
+};
 
 const uiSlice = createSlice({
   name: "ui",
-  initialState: {
-    isCreateBoardModalOpen: false,
-  },
+  initialState,
   reducers: {
     openCreateBoardModal(state) {
       state.isCreateBoardModalOpen = true;

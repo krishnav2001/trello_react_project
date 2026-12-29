@@ -1,30 +1,25 @@
-// src/api/lists.ts
+// src/api/boards.ts
 import { trelloClient } from "./client";
-import type { CreateListPayload, TrelloList } from "../types/trello";
+import type { Board, CreateBoardPayload } from "../types/trello";
 
-export async function getListsByBoard(boardId: string): Promise<TrelloList[]> {
-  const response = await trelloClient.get<TrelloList[]>(
-    `/boards/${boardId}/lists`,
-    { params: { filter: "open" } },
-  );
-  return response.data;
-}
-
-export async function createList({
-  name,
-  idBoard,
-}: CreateListPayload): Promise<TrelloList> {
-  const response = await trelloClient.post<TrelloList>("/lists", null, {
-    params: { name, idBoard },
+export async function getBoards(): Promise<Board[]> {
+  const response = await trelloClient.get<Board[]>("/members/me/boards", {
+    params: { filter: "open" },
   });
   return response.data;
 }
 
-export async function archiveList(listId: string): Promise<TrelloList> {
-  const response = await trelloClient.put<TrelloList>(
-    `/lists/${listId}/closed`,
-    null,
-    { params: { value: true } },
-  );
+export async function getBoardById(boardId: string): Promise<Board> {
+  const response = await trelloClient.get<Board>(`/boards/${boardId}`);
+  return response.data;
+}
+
+export async function createBoard({
+  name,
+  prefs_backgroundColor = "blue",
+}: CreateBoardPayload): Promise<Board> {
+  const response = await trelloClient.post<Board>("/boards", null, {
+    params: { name, prefs_backgroundColor },
+  });
   return response.data;
 }

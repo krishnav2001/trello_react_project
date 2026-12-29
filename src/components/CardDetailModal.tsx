@@ -1,5 +1,5 @@
+// src/components/CardDetailModal.tsx
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import {
   Button,
   Checkbox,
@@ -28,29 +28,42 @@ import {
   removeCheckItemFromState,
   resetChecklists,
 } from "../redux/checklistsSlice";
+import { useAppDispatch, useAppSelector } from "../redux/store";
+import type { CheckItem, CheckItemState, TrelloCard } from "../types/trello";
 
-export default function CardDetailModal({ card, onClose }) {
-  const dispatch = useDispatch();
-  const checklists = useSelector((state) => state.checklists.items);
-  const loading = useSelector((state) => state.checklists.loading);
+interface CardDetailModalProps {
+  card: TrelloCard | null;
+  onClose: () => void;
+}
+
+export default function CardDetailModal({
+  card,
+  onClose,
+}: CardDetailModalProps) {
+  const dispatch = useAppDispatch();
+  const checklists = useAppSelector((state) => state.checklists.items);
+  const loading = useAppSelector((state) => state.checklists.loading);
   const [checklistTitle, setChecklistTitle] = useState("");
-  const [newItemTitles, setNewItemTitles] = useState({});
-
+  const [newItemTitles, setNewItemTitles] = useState<Record<string, string>>(
+    {},
+  );
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!card?.id) return;
+    const cardId = card.id;
 
     let active = true;
     async function load() {
       try {
         dispatch(setChecklistsLoading(true));
-        const data = await getChecklistsByCard(card.id);
+        const data = await getChecklistsByCard(cardId);
 
-        if (active)
+        if (active) {
           dispatch(
             setChecklists(Array.isArray(data) ? data.filter(Boolean) : []),
           );
+        }
       } catch {
         message.error("Failed to load checklists.");
         if (active) dispatch(setChecklistsLoading(false));
@@ -84,7 +97,7 @@ export default function CardDetailModal({ card, onClose }) {
     }
   }
 
-  async function handleDeleteChecklist(checklistId) {
+  async function handleDeleteChecklist(checklistId: string) {
     try {
       setSubmitting(true);
       await deleteChecklist(checklistId);
@@ -96,7 +109,7 @@ export default function CardDetailModal({ card, onClose }) {
     }
   }
 
-  async function handleAddCheckItem(checklistId) {
+  async function handleAddCheckItem(checklistId: string) {
     const trimmed = (newItemTitles[checklistId] || "").trim();
     if (!trimmed) return;
 
@@ -117,8 +130,10 @@ export default function CardDetailModal({ card, onClose }) {
     }
   }
 
-  async function handleToggleCheckItem(checklistId, item) {
-    const nextState = item.state === "complete" ? "incomplete" : "complete";
+  async function handleToggleCheckItem(checklistId: string, item: CheckItem) {
+    if (!card?.id) return;
+    const nextState: CheckItemState =
+      item.state === "complete" ? "incomplete" : "complete";
 
     try {
       setSubmitting(true);
@@ -141,7 +156,7 @@ export default function CardDetailModal({ card, onClose }) {
     }
   }
 
-  async function handleDeleteCheckItem(checklistId, checkItemId) {
+  async function handleDeleteCheckItem(checklistId: string, checkItemId: string) {
     try {
       setSubmitting(true);
       await deleteCheckItem(checklistId, checkItemId);

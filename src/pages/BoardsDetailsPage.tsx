@@ -1,10 +1,10 @@
+// src/pages/BoardsDetailsPage.tsx
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { Button, Input, Spin, Typography, message } from "antd";
+import { Helmet } from "react-helmet-async";
 import { getBoardById } from "../api/boards";
 import { getListsByBoard, createList, archiveList } from "../api/lists";
-import { Helmet } from "react-helmet-async";
 import { getCardsByBoard, createCard, deleteCard } from "../api/cards";
 import { resolveBoardGradient } from "../utils/boardGradients";
 import ListColumn from "../components/ListColumn";
@@ -20,18 +20,20 @@ import {
   clearActiveCard,
   clearBoardDetails,
 } from "../redux/boardDetailsSlice";
+import { useAppDispatch, useAppSelector } from "../redux/store";
+import type { CreateCardPayload, TrelloCard, TrelloList } from "../types/trello";
 
 export default function BoardsDetailsPage() {
-  const { boardId } = useParams();
-  const dispatch = useDispatch();
+  const { boardId } = useParams<{ boardId: string }>();
+  const dispatch = useAppDispatch();
 
-  const board = useSelector((state) => state.boardDetails.board);
-  const lists = useSelector((state) => state.boardDetails.lists);
-  const cardsByList = useSelector((state) => state.boardDetails.cardsByList);
-  const activeCard = useSelector((state) => state.boardDetails.activeCard);
-  const loading = useSelector((state) => state.boardDetails.loading);
-  const savedGradient = useSelector(
-    (state) => state.boards?.savedGradients?.[boardId],
+  const board = useAppSelector((state) => state.boardDetails.board);
+  const lists = useAppSelector((state) => state.boardDetails.lists);
+  const cardsByList = useAppSelector((state) => state.boardDetails.cardsByList);
+  const activeCard = useAppSelector((state) => state.boardDetails.activeCard);
+  const loading = useAppSelector((state) => state.boardDetails.loading);
+  const savedGradient = useAppSelector((state) =>
+    boardId ? state.boards?.savedGradients?.[boardId] : undefined,
   );
 
   const [isAddingList, setIsAddingList] = useState(false);
@@ -40,27 +42,28 @@ export default function BoardsDetailsPage() {
 
   useEffect(() => {
     if (!boardId) return;
+    const currentBoardId = boardId;
     let active = true;
 
     async function loadBoardData() {
       dispatch(setBoardLoading(true));
       try {
         const [boardData, listsData, cardsData] = await Promise.all([
-          getBoardById(boardId),
-          getListsByBoard(boardId),
-          getCardsByBoard(boardId),
+          getBoardById(currentBoardId),
+          getListsByBoard(currentBoardId),
+          getCardsByBoard(currentBoardId),
         ]);
         if (!active) return;
 
         const safeBoard = boardData ?? null;
-        const safeLists = Array.isArray(listsData)
-          ? listsData.filter((l) => Boolean(l && l.id))
+        const safeLists: TrelloList[] = Array.isArray(listsData)
+          ? listsData.filter((l): l is TrelloList => Boolean(l && l.id))
           : [];
-        const safeCards = Array.isArray(cardsData)
-          ? cardsData.filter(Boolean)
+        const safeCards: TrelloCard[] = Array.isArray(cardsData)
+          ? cardsData.filter((c): c is TrelloCard => Boolean(c))
           : [];
 
-        const groupedCards = {};
+        const groupedCards: Record<string, TrelloCard[]> = {};
         for (const list of safeLists) {
           groupedCards[list.id] = [];
         }
@@ -95,7 +98,7 @@ export default function BoardsDetailsPage() {
 
   async function handleCreateList() {
     const trimmed = newListTitle.trim();
-    if (!trimmed) {
+    if (!trimmed || !boardId) {
       message.warning("Please enter a list title.");
       return;
     }
@@ -117,7 +120,7 @@ export default function BoardsDetailsPage() {
     }
   }
 
-  async function handleArchiveList(listId) {
+  async function handleArchiveList(listId: string) {
     try {
       await archiveList(listId);
       dispatch(removeList(listId));
@@ -127,7 +130,7 @@ export default function BoardsDetailsPage() {
     }
   }
 
-  async function handleCreateCard({ name, idList }) {
+  async function handleCreateCard({ name, idList }: CreateCardPayload) {
     const createdCard = await createCard({ name, idList });
 
     if (createdCard?.id) {
@@ -136,7 +139,7 @@ export default function BoardsDetailsPage() {
     message.success("Card added!");
   }
 
-  async function handleDeleteCard(cardId, idList) {
+  async function handleDeleteCard(cardId: string, idList: string) {
     try {
       await deleteCard(cardId);
       dispatch(removeCard({ idList, cardId }));

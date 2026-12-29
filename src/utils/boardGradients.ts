@@ -1,4 +1,6 @@
-export const BOARD_GRADIENTS = [
+import type { Board, BoardGradientOption } from "../types/trello";
+
+export const BOARD_GRADIENTS: BoardGradientOption[] = [
   {
     id: "ocean-blue",
     label: "Ocean Blue",
@@ -51,21 +53,30 @@ export const BOARD_GRADIENTS = [
 
 const STORAGE_KEY = "trello_board_gradients_v1";
 
-export function getSavedGradients() {
+export function getSavedGradients(): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "{}",
+    );
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+    return {};
   } catch {
     return {};
   }
 }
 
-export function saveBoardGradient(boardId, gradient) {
+export function saveBoardGradient(boardId: string, gradient: string): void {
   const current = getSavedGradients();
   current[boardId] = gradient;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
 }
 
-export function resolveBoardGradient(board, savedMap = getSavedGradients()) {
+export function resolveBoardGradient(
+  board: Board | null | undefined,
+  savedMap: Record<string, string> = getSavedGradients(),
+): string {
   if (board?.id && savedMap[board.id]) {
     return savedMap[board.id];
   }

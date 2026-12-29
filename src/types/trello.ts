@@ -41,7 +41,7 @@ export interface Checklist {
 
 export interface BoardGradientOption {
   id: string;
-  name?: string;
+  label: string;
   trelloColor: string;
   gradient: string;
 }

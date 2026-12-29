@@ -1,19 +1,9 @@
+// src/pages/HomePage.tsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  Row,
-  Col,
-  Card,
-  Modal,
-  Input,
-  Spin,
-  message,
-  Typography,
-  Button,
-} from "antd";
-import { getBoards, createBoard } from "../api/boards";
+import { Row, Col, Card, Modal, Input, Spin, message, Typography, Button } from "antd";
 import { Helmet } from "react-helmet-async";
+import { getBoards, createBoard } from "../api/boards";
 import {
   BOARD_GRADIENTS,
   getSavedGradients,
@@ -27,19 +17,23 @@ import {
   setSavedGradients,
 } from "../redux/boardsSlice";
 import { closeCreateBoardModal } from "../redux/uiSlice";
+import { useAppDispatch, useAppSelector } from "../redux/store";
+import type { BoardGradientOption } from "../types/trello";
 
 export default function HomePage() {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const boards = useSelector((state) => state.boards.items);
-  const loading = useSelector((state) => state.boards.loading);
-  const savedGradients = useSelector((state) => state.boards.savedGradients);
-  const isModalOpen = useSelector((state) => state.ui.isCreateBoardModalOpen);
+  const boards = useAppSelector((state) => state.boards.items);
+  const loading = useAppSelector((state) => state.boards.loading);
+  const savedGradients = useAppSelector((state) => state.boards.savedGradients);
+  const isModalOpen = useAppSelector((state) => state.ui.isCreateBoardModalOpen);
 
   const [boardName, setBoardName] = useState("");
   const [creating, setCreating] = useState(false);
-  const [selectedGradient, setSelectedGradient] = useState(BOARD_GRADIENTS[0]);
+  const [selectedGradient, setSelectedGradient] = useState<BoardGradientOption>(
+    BOARD_GRADIENTS[0],
+  );
 
   useEffect(() => {
     let active = true;
@@ -172,7 +166,7 @@ export default function HomePage() {
                   <Button
                     key={item.id}
                     aria-pressed={active}
-                    aria-label={`Select ${item.name || "gradient"}`}
+                    aria-label={`Select ${item.label || "gradient"}`}
                     onClick={() => setSelectedGradient(item)}
                     style={{
                       backgroundImage: item.gradient,

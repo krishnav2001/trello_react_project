@@ -1,5 +1,20 @@
+// src/components/ListColumn.tsx
 import { useState } from "react";
 import { Button, Card, Input, Typography, message } from "antd";
+import type {
+  CreateCardPayload,
+  TrelloCard,
+  TrelloList,
+} from "../types/trello";
+
+interface ListColumnProps {
+  list: TrelloList | null;
+  cards?: TrelloCard[];
+  onCreateCard: (payload: CreateCardPayload) => Promise<void> | void;
+  onDeleteCard?: (cardId: string) => Promise<void> | void;
+  onArchiveList: (listId: string) => Promise<void> | void;
+  onSelectCard?: (card: TrelloCard) => void;
+}
 
 export default function ListColumn({
   list,
@@ -8,7 +23,7 @@ export default function ListColumn({
   onDeleteCard,
   onArchiveList,
   onSelectCard,
-}) {
+}: ListColumnProps) {
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [cardTitle, setCardTitle] = useState("");
   const [creatingCard, setCreatingCard] = useState(false);
@@ -18,7 +33,7 @@ export default function ListColumn({
 
   async function handleAddCard() {
     const trimmed = cardTitle.trim();
-    if (!trimmed) {
+    if (!trimmed || !list) {
       message.warning("Please enter a card title.");
       return;
     }
@@ -36,6 +51,7 @@ export default function ListColumn({
   }
 
   async function handleArchiveClick() {
+    if (!list) return;
     try {
       setArchivingList(true);
       await onArchiveList(list.id);
@@ -94,7 +110,6 @@ export default function ListColumn({
                 danger
                 onClick={(e) => {
                   e.stopPropagation();
-
                   onDeleteCard?.(card.id);
                 }}
               >
